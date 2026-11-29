@@ -147,6 +147,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
 
   <div class="banner" id="banner" hidden></div>
   <div class="banner bad" id="inapp" hidden></div>
+  <div class="banner bad" id="testMark" hidden>テスト用の宛先が入っています。本番の報告は送らないでください（本番の設定入りリンクを開くと本番の宛先に戻ります）。</div>
 
   <!-- 管理者用（URLの最後に #admin を付けたときだけ表示） -->
   <section class="admin" id="admin" hidden>
@@ -163,6 +164,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
       <label for="aCompany">会社名</label>
       <input type="text" id="aCompany">
     </div>
+    <label class="check"><input type="checkbox" id="aTest">テスト用のリンクにする（開くと画面の上に「テスト用」と出ます。本番のリンクを開けばいつでも本番に戻ります）</label>
     <button type="button" class="big" id="aMake" style="--cur:var(--accent)">設定入りリンクを作る</button>
     <div id="aResult" hidden>
       <label for="aOut">このリンクを配ってください（この端末にも反映済み）</label>
@@ -380,27 +382,39 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   function decodeCfg(code){ // #c= のあとの文字列 → 設定（読めなければ null）
     var c = JSON.parse(b64d(code));
     if(!c || !Array.isArray(c.to)) return null;
-    return { to: c.to, cc: Array.isArray(c.cc) ? c.cc : [], company: c.company || DEFAULT_COMPANY, t: +c.t || 0 };
+    var o = { to: c.to, cc: Array.isArray(c.cc) ? c.cc : [], company: c.company || DEFAULT_COMPANY, t: +c.t || 0 };
+    if(c.test) o.test = true;
+    return o;
   }
+  // 本番どうしは新しく作ったほうが勝つ（古いアイコンやブックマークで上書きしないため）。
+  // テスト用のリンクはいつでも読み込み、テストの宛先が入っているときは本番のリンクでいつでも戻す。
+  function canApply(nc){ return !!nc.test || !!cfg.test || nc.t >= (+cfg.t || 0); }
+  function showTestMark(){ $('testMark').hidden = !cfg.test; }
   function setUrlCfg(){ try { history.replaceState(null, '', location.pathname + location.search + '#c=' + b64e(JSON.stringify(cfg))); } catch(e){} }
   function applyCfg(nc){
     cfg = nc;
     var ok = lsSet(CFG, cfg);
     setUrlCfg();
-    showBanner(ok ? '宛先を設定しました（TO ' + cfg.to.length + '件' + (cfg.cc.length ? '・CC ' + cfg.cc.length + '件' : '') + '）。次からはこのページを開くだけで使えます。'
-                  : '宛先を読み込みました。ただしこの端末では保存できないため、次回も同じリンクから開いてください。');
+    var what = (cfg.test ? 'テスト用の宛先' : '宛先') + 'を設定しました（TO ' + cfg.to.length + '件' + (cfg.cc.length ? '・CC ' + cfg.cc.length + '件' : '') + '）。';
+    showBanner(ok ? what + '次からはこのページを開くだけで使えます。'
+                  : what + 'ただしこの端末では保存できないため、次回も同じリンクから開いてください。');
+    showTestMark();
   }
-  var hash = location.hash || '';
-  if(hash.indexOf('#c=') === 0){
+  // URLの #c= を読む。開いたときと、開いたままのタブで別のリンクを開いたとき（#以降だけ変わる）に呼ぶ。戻り値は宛先を変えたかどうか
+  function readHashCfg(){
+    var hash = location.hash || '';
+    if(hash.indexOf('#c=') !== 0) return false;
     try {
       var nc = decodeCfg(hash.slice(3));
-      if(nc){
-        var same = JSON.stringify(nc) === JSON.stringify(cfg);
-        if(!same && nc.t >= (+cfg.t || 0)) applyCfg(nc);
-        else if(!same) setUrlCfg(); // 古いリンク：無視して、URLも今の設定に置き換える
-      }
+      if(!nc || JSON.stringify(nc) === JSON.stringify(cfg)) return false;
+      if(canApply(nc)){ applyCfg(nc); return true; }
+      setUrlCfg(); // 古いリンク：読み込まず、URLも今の設定に置き換える
+      showBanner('前に作られた設定入りリンクから開いたので、宛先は今のまま（TO ' + cfg.to.length + '件）にしています。宛先を変えるときは、管理者から届いた新しいリンクを開いてください。');
     } catch(e){ showBanner('設定リンクが読み取れませんでした。管理者にもう一度送ってもらってください。', true); }
+    return false;
   }
+  readHashCfg();
+  showTestMark();
   function cfgLink(){ return location.origin + location.pathname + '?openExternalBrowser=1#c=' + b64e(JSON.stringify(cfg)); }
   // 宛先があるのにURLに設定がないときは付け直す（このあと「ホーム画面に追加」しても引き継がれる。
   // iPhoneのSafariはしばらく使わないと保存内容を消すことがあるが、URLに残っていれば開き直すだけで戻る）
@@ -440,16 +454,24 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   function adminCheck(){
     var on = location.hash === '#admin';
     $('admin').hidden = !on;
-    if(on){ $('aTo').value = cfg.to.join('\n'); $('aCc').value = cfg.cc.join('\n'); $('aCompany').value = cfg.company || DEFAULT_COMPANY; }
+    if(on){ $('aTo').value = cfg.to.join('\n'); $('aCc').value = cfg.cc.join('\n'); $('aCompany').value = cfg.company || DEFAULT_COMPANY; $('aTest').checked = !!cfg.test; }
   }
   adminCheck();
-  window.addEventListener('hashchange', adminCheck);
+  window.addEventListener('hashchange', function(){
+    if((location.hash || '').indexOf('#c=') === 0){
+      var b = $('banner'); b.hidden = true; b.style.borderColor = b.style.color = '';
+      if(readHashCfg()){ render(); window.scrollTo(0, 0); }
+      else if(!b.hidden) window.scrollTo(0, 0);
+    }
+    adminCheck();
+  });
   $('aMake').addEventListener('click', function(){
     var to = parseList($('aTo').value);
     var company = $('aCompany').value.trim() || DEFAULT_COMPANY;
     var cc = parseList($('aCc').value);
     cfg = { to: to, cc: cc, company: company, t: Date.now() };
-    lsSet(CFG, cfg);
+    if($('aTest').checked) cfg.test = true;
+    lsSet(CFG, cfg); showTestMark();
     $('aOut').value = cfgLink();
     $('aResult').hidden = false;
     render();
@@ -645,7 +667,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
 
     var m = current = build();
     var to = m.to.join(', ');
-    $('pvTo').innerHTML = to ? esc(to) : '<mark class="miss">● 宛先が未設定です</mark>';
+    $('pvTo').innerHTML = to ? (cfg.test ? '<mark class="miss">テスト用</mark> ' : '') + esc(to) : '<mark class="miss">● 宛先が未設定です</mark>';
     $('pvCc').textContent = m.cc.join(', ');
     $('pvCcRow').hidden = !m.cc.length;
     $('cpCc').hidden = !m.cc.length;
@@ -657,6 +679,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     var st = $('status');
     if(!m.to.length){ st.className = 'status bad'; st.textContent = '宛先が入っていません。管理者から届いた設定入りリンクを開くか、上の「貼り付けて読み込む」に貼り付けてください。'; }
     else if(miss){ st.className = 'status bad'; st.textContent = 'あと ' + miss + ' か所、赤い ● が未入力です'; }
+    else if(cfg.test){ st.className = 'status bad'; st.textContent = 'すべて入力済みです。いまはテスト用の宛先に送ります（本番の報告は送らないでください）'; }
     else { st.className = 'status good'; st.textContent = 'すべて入力済みです。下のボタンで送れます'; }
 
     var enc = encodeURIComponent;
