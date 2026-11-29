@@ -25,11 +25,11 @@ ng = dict(result="ng", place1="生野区〇〇1丁目 〇〇交差点付近", wh
 
 # (色, 見出し, いつ送るか, ひとこと, フォームの値)
 CASES = [
-    ('s', '出動（業務開始報告）', 'パトロールルートに着いて、始める直前',
+    ('s', '出動（業務開始報告）', '従事対応時間域が始まる前（この例では 06:00 より前）',
      '5時にアラートが届き、06:00～09:00 を担当するとき。', dict(type='start')),
-    ('p', '経過（継続・経過報告）', '3時間の区切り（この例では 09:00 ごろ）',
-     '06:00～09:00 が終わり、09:00～12:00 も続けるとき。経過は続けるときだけ送ります。', dict(type='prog')),
-    ('e', '終了（業務終了報告）', '待機も含めて終わったらすぐ',
+    ('p', '経過（継続・経過報告）', 'いまの3時間の終わりごろ、次の3時間が始まる前（この例では 09:00 より前）',
+     '06:00～09:00 のあと、09:00～12:00 も続けるとき。経過は続けるときだけ送ります。', dict(type='prog')),
+    ('e', '終了（業務終了報告）', '実施済時間域が終わってから（この例では 12:00 を過ぎてから）',
      '06:00～12:00 まで出動して終わるとき。時間は出動から最後まで通しで書きます。', dict(type='end', doneB='9')),
     ('x', '異常があったとき（例：終了報告）', 'エリアマネージャーに電話して指示をもらったあと',
      '「異常あり」を選ぶと、案文の例②に、異常内容・電話の応答時刻・対応内容が足されます。', dict(type='end', doneB='9', **ng)),
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     if css: ctx.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
     # フォントを file:// から読むので、いったんファイルに書いて開く
     tmp = pathlib.Path(tempfile.mkdtemp()) / 'samples.html'
-    tmp.write_text(TPL.replace('{cards}', '\n'.join(cards)).replace('{date}', '2026-11-27'), encoding='utf-8')
+    tmp.write_text(TPL.replace('{cards}', '\n'.join(cards)).replace('{date}', '2026-11-29'), encoding='utf-8')
     pg = ctx.new_page(); pg.goto(tmp.as_uri())
     if css: pg.add_style_tag(content=css)
     pg.wait_for_timeout(800); pg.emulate_media(media='print')

@@ -625,7 +625,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
       el.hidden = !show;
     });
     $('contStaff').hidden = !!get('contSame');
-    $('callFirst').textContent = 'メールを送る前に、まず' + (get('area') || '担当の方面') + 'のエリアマネージャーに電話して、指示をもらってください。';
+    $('callFirst').textContent = 'メールを送る前に、まず' + (get('area') || '担当の方面') + 'のエリアマネージャーに電話して、指示をもらってください（つながらないときは統括責任者へ）。';
     $('spanView').textContent = spanBlk(get('planB'), get('doneB'));
     document.querySelectorAll('[data-set]').forEach(function(b){ // 今の値と同じボタンに色を付ける
       var on = get(b.getAttribute('data-set')) === b.getAttribute('data-v');

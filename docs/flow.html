@@ -34,7 +34,7 @@ p{margin:0}
 /* 1枚目：流れ */
 .flow{display:flex;flex-direction:column}
 .row4{display:grid;grid-template-columns:minmax(0,1fr) 72mm;gap:10px;align-items:stretch}
-.box{border:2px solid var(--ink);border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--paper)}
+.box{border:2px solid var(--ink);border-radius:12px;padding:7px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--paper)}
 .box .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:17px;display:grid;place-items:center;margin-top:1px}
 .box b.t{font-size:18px;display:block;line-height:1.35}
 .box .d{font-size:14px;color:var(--ink)}
@@ -42,7 +42,7 @@ p{margin:0}
 .box.s{border-color:var(--start);border-width:3px}
 .box.p{border-color:var(--prog);border-width:3px}
 .box.e{border-color:var(--end);border-width:3px}
-.arrow{height:22px;display:flex;justify-content:center;align-items:center;font-size:18px;color:var(--ink);line-height:1}
+.arrow{height:18px;display:flex;justify-content:center;align-items:center;font-size:18px;color:var(--ink);line-height:1}
 .ask{border:3px dashed var(--ink);border-radius:12px;padding:8px 12px;text-align:center;font-size:18px;font-weight:700;background:var(--soft)}
 .ask small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
 .fork{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
@@ -89,44 +89,44 @@ p{margin:0}
       <h1>雨天出動 報告の手順</h1>
       <p class="lead">報告メールは3種類：<span class="tag s">出動</span> <span class="tag p">経過</span> <span class="tag e">終了</span><br>メールは「雨天出動 報告メール」のページで作ります。</p>
     </div>
-    <span class="draft">たたき台 2026-11-27</span>
+    <span class="draft">たたき台 2026-11-29</span>
   </header>
 
   <div class="flow">
     <div class="box"><span class="n">1</span><div><b class="t">アラートメールが届く</b>
-      <p class="d">CWO の雨量監視システムから届きます（5時・11時・17時・23時）。<small>届いた時刻をページに入れます。</small></p></div></div>
+      <p class="d">CWO の雨量監視システムから届きます（基本は5時・11時・17時・23時などの定時）。<small>届いた時刻をページに入れます。</small></p></div></div>
     <div class="arrow">▼</div>
 
     <div class="box"><span class="n">2</span><div><b class="t">2名で集まり、担当のパトロールルートへ</b>
-      <p class="d">車1台・2名以上で1組。<small>ルートまでの移動時間は、従事時間に入りません。</small></p></div></div>
+      <p class="d">東部・南部は<b>同時に</b>出動します（片方が終わってから、ではありません）。各方面とも車1台・2名以上で1組。<small>ルートまでの移動時間は、従事時間に入りません。</small></p></div></div>
     <div class="arrow">▼</div>
 
     <div class="box s"><span class="n">3</span><div><b class="t"><span class="tag s">出動</span> ルートに着いたら「出動」メールを送る</b>
-      <p class="d">パトロールを始める直前に送ります。</p></div></div>
+      <p class="d"><b>従事対応時間域が始まる前</b>に送ります（例：06:00 より前）。</p></div></div>
     <div class="arrow">▼</div>
 
     <div class="row4">
       <div class="box"><span class="n">4</span><div><b class="t">パトロール（ルートを1周）</b>
-        <p class="d">1周が早く終わっても、<b>3時間が終わるまで待機場所で待機</b>します。<small>同じ3時間の中で2周目は走りません。</small></p></div></div>
+        <p class="d">1周が早く終わっても、<b>3時間が終わるまで待機場所で待機</b>します。<small>同じ3時間の中で2周目は走らなくてかまいません。</small></p></div></div>
       <div class="side">
         <h3>⚠ 異常を見つけたら</h3>
         <ol>
-          <li><b>メールより先に電話</b>：担当方面（東部・南部）のエリアマネージャー<span class="no">（番号は別紙）</span></li>
+          <li><b>メールより先に電話</b>：担当方面（東部・南部）のエリアマネージャー。<b>つながらないときは統括責任者</b><span class="no">（番号は別紙）</span></li>
           <li>指示に従って対応する</li>
-          <li>場所・異常内容・電話した時刻・対応内容を、次の「経過」か「終了」メールに書く</li>
+          <li>場所・異常内容・電話に出たCWOの担当者・電話の応答時刻・対応内容を、次の「経過」か「終了」メールに書く</li>
         </ol>
       </div>
     </div>
     <div class="arrow">▼</div>
 
-    <div class="ask">3時間が終わるとき：次の3時間も出動が続く？
+    <div class="ask">3時間が終わる前に：次の3時間も出動が続く？
       <small>（例：06:00～09:00 のあと、09:00～12:00 も続くか）</small></div>
 
     <div class="fork">
       <div class="lbl">▼ 続く</div>
       <div class="lbl">▼ 続かない</div>
       <div class="box p"><span class="n">5</span><div><b class="t"><span class="tag p">経過</span> 「経過」メールを送る</b>
-        <p class="d">いま終わった3時間の報告と、次の3時間の開始を<b>1通で</b>知らせます。</p>
+        <p class="d">いまの3時間の報告と、次の3時間の開始を<b>1通で</b>知らせます。<b>いまの3時間の終わりごろ、次の3時間が始まる前</b>に送ります。</p>
         <p class="back">→ ④ パトロールに戻る（次の3時間）</p></div></div>
       <div class="box e"><span class="n">6</span><div><b class="t"><span class="tag e">終了</span> 終わったらすぐ「終了」メールを送る</b>
         <p class="d">待機も含めて終わったら送ります。時間は<b>出動から最後まで通し</b>で書きます。</p></div></div>
@@ -146,9 +146,9 @@ p{margin:0}
   <header>
     <div>
       <h1>流れは3通り</h1>
-      <p class="lead">例：5時にアラートが届いたとき（06:00～09:00 から出動）。メールに書く時間はページが自動で入れます。</p>
+      <p class="lead">例：5時にアラートが届いたとき（06:00～09:00 から出動）。メールに書く時間はページが候補を入れるので、合っているか確かめてください。</p>
     </div>
-    <span class="draft">たたき台 2026-11-27</span>
+    <span class="draft">たたき台 2026-11-29</span>
   </header>
 
   <div class="pat">
@@ -156,10 +156,10 @@ p{margin:0}
     <div class="axis"><span>06:00</span><span>09:00</span><span data-end="15:00">12:00</span></div>
     <div class="bar"><div class="on">パトロール</div><div></div><div></div></div>
     <div class="mails">
-      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 の前</span>
+      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 より前</span>
         <span>従事対応時間域</span><span class="tm">06:00～09:00</span></div>
       <span class="to">▶</span>
-      <div class="mail e"><span class="tag e">終了</span><span class="when">09:00 のあと</span>
+      <div class="mail e"><span class="tag e">終了</span><span class="when">09:00 を過ぎてから</span>
         <span>実施済時間域</span><span class="tm big">06:00～09:00</span></div>
       <span class="to" style="visibility:hidden">▶</span><div class="mail" style="visibility:hidden"></div>
       <span class="to" style="visibility:hidden">▶</span><div class="mail" style="visibility:hidden"></div>
@@ -171,13 +171,13 @@ p{margin:0}
     <div class="axis"><span>06:00</span><span>09:00</span><span data-end="15:00">12:00</span></div>
     <div class="bar"><div class="on">パトロール</div><div class="on">パトロール</div><div></div></div>
     <div class="mails">
-      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 の前</span>
+      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 より前</span>
         <span>従事対応時間域</span><span class="tm">06:00～09:00</span></div>
       <span class="to">▶</span>
-      <div class="mail p"><span class="tag p">経過</span><span class="when">09:00 ごろ</span>
+      <div class="mail p"><span class="tag p">経過</span><span class="when">09:00 の少し前</span>
         <span>実施済 <span class="tm">06:00～09:00</span></span><span>継続 <span class="tm">09:00～12:00</span></span></div>
       <span class="to">▶</span>
-      <div class="mail e"><span class="tag e">終了</span><span class="when">12:00 のあと</span>
+      <div class="mail e"><span class="tag e">終了</span><span class="when">12:00 を過ぎてから</span>
         <span>実施済時間域</span><span class="tm big">06:00～12:00</span></div>
       <span class="to" style="visibility:hidden">▶</span><div class="mail" style="visibility:hidden"></div>
     </div>
@@ -188,16 +188,16 @@ p{margin:0}
     <div class="axis"><span>06:00</span><span>09:00</span><span data-end="15:00">12:00</span></div>
     <div class="bar"><div class="on">パトロール</div><div class="on">パトロール</div><div class="on">パトロール</div></div>
     <div class="mails">
-      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 の前</span>
+      <div class="mail s"><span class="tag s">出動</span><span class="when">06:00 より前</span>
         <span>従事対応時間域</span><span class="tm">06:00～09:00</span></div>
       <span class="to">▶</span>
-      <div class="mail p"><span class="tag p">経過</span><span class="when">09:00 ごろ</span>
+      <div class="mail p"><span class="tag p">経過</span><span class="when">09:00 の少し前</span>
         <span>実施済 <span class="tm">06:00～09:00</span></span><span>継続 <span class="tm">09:00～12:00</span></span></div>
       <span class="to">▶</span>
-      <div class="mail p"><span class="tag p">経過</span><span class="when">12:00 ごろ</span>
+      <div class="mail p"><span class="tag p">経過</span><span class="when">12:00 の少し前</span>
         <span>実施済 <span class="tm">09:00～12:00</span></span><span>継続 <span class="tm">12:00～15:00</span></span></div>
       <span class="to">▶</span>
-      <div class="mail e"><span class="tag e">終了</span><span class="when">15:00 のあと</span>
+      <div class="mail e"><span class="tag e">終了</span><span class="when">15:00 を過ぎてから</span>
         <span>実施済時間域</span><span class="tm big">06:00～15:00</span></div>
     </div>
   </div>
@@ -205,7 +205,7 @@ p{margin:0}
   <div class="key"><b>ポイント</b>
     <ul style="margin:4px 0 0;padding-left:1.2em">
       <li>「経過」は<b>続けるときだけ</b>送ります。続けないときは「経過」を飛ばして「終了」です。</li>
-      <li>「経過」の実施済は<b>いま終わった3時間だけ</b>。「終了」の実施済は<b>出動から最後まで通し</b>です。</li>
+      <li>「経過」の実施済は<b>いまの3時間だけ</b>。「終了」の実施済は<b>出動から最後まで通し</b>です。</li>
       <li>異常がなければ「異常なし」を選ぶだけ。異常があったときは、先に電話してから内容を入れます。</li>
     </ul>
   </div>
