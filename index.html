@@ -164,7 +164,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
       <label for="aCompany">会社名</label>
       <input type="text" id="aCompany">
     </div>
-    <label class="check"><input type="checkbox" id="aTest">テスト用のリンクにする（開くと画面の上に「テスト用」と出ます。本番のリンクを開けばいつでも本番に戻ります）</label>
+    <label class="check"><input type="checkbox" id="aTest">テスト用のリンクにする（開くと画面の上に「テスト用」と出ます。本番のリンクを開けば本番に戻ります）</label>
     <button type="button" class="big" id="aMake" style="--cur:var(--accent)">設定入りリンクを作る</button>
     <div id="aResult" hidden>
       <label for="aOut">このリンクを配ってください（この端末にも反映済み）</label>
@@ -379,6 +379,9 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   // URLごと設定が引き継がれるようにするため。# 以降はサーバーには送られない。
   // #c=（届いたリンクを開いた）だけが宛先を切り替える。#s=（開きっぱなしのタブ・ホーム画面アイコン・再読み込み）は、
   // この端末に宛先が無いときに戻すだけ。別のタブで切り替えた宛先を、古いタブの再読み込みで戻さないため。
+  // ただしアプリ内ブラウザ（LINE・Gmail など）では #c= のまま残す。「Safariで開く」で渡す先では、届いたリンクと同じに扱わせるため。
+  var IN_APP = (function(){ var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua);
+    return /\bLine\/|FBAN|FBAV|Instagram|GSA\/|; wv\)/.test(ua) || (ios && !/Safari\//.test(ua) && !navigator.standalone); })();
   var cfg = lsGet(CFG) || { to: [], cc: [], company: DEFAULT_COMPANY };
   if(!Array.isArray(cfg.cc)) cfg.cc = [];
   function decodeCfg(code){ // #c= のあとの文字列 → 設定（読めなければ null）
@@ -402,7 +405,8 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     return nc;
   }
   function showTestMark(){ $('testMark').hidden = !cfg.test; }
-  function setUrlCfg(){ try { history.replaceState(null, '', location.pathname + location.search + '#s=' + b64e(JSON.stringify(cfg))); } catch(e){} }
+  function linkCfg(){ var o = { to: cfg.to, cc: cfg.cc, company: cfg.company, t: +cfg.t || 0 }; if(cfg.test) o.test = true; return b64e(JSON.stringify(o)); }
+  function setUrlCfg(){ try { history.replaceState(null, '', location.pathname + location.search + (IN_APP ? '#c=' + linkCfg() : '#s=' + b64e(JSON.stringify(cfg)))); } catch(e){} }
   function applyCfg(nc){
     cfg = withBase(nc);
     var ok = lsSet(CFG, cfg);
@@ -419,8 +423,8 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     try {
       var nc = decodeCfg(m[2]);
       if(!nc) return false;
-      if(m[1] === 's'){ // ページが書いた写し：この端末に宛先が無いときだけ戻す
-        if(!cfg.to.length){ applyCfg(nc); return true; }
+      if(m[1] === 's'){ // ページが書いた写し：この端末に宛先が無いとき（と、本番どうしでこちらが新しいとき）だけ戻す
+        if(!cfg.to.length || (!nc.test && !cfg.test && nc.t > (+cfg.t || 0))){ applyCfg(nc); return true; }
         if(cfgKey(nc) !== cfgKey(cfg)) setUrlCfg();
         return false;
       }
@@ -433,8 +437,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   }
   readHashCfg();
   showTestMark();
-  function cfgLink(){ var o = { to: cfg.to, cc: cfg.cc, company: cfg.company, t: cfg.t }; if(cfg.test) o.test = true;
-    return location.origin + location.pathname + '?openExternalBrowser=1#c=' + b64e(JSON.stringify(o)); }
+  function cfgLink(){ return location.origin + location.pathname + '?openExternalBrowser=1#c=' + linkCfg(); }
   // 宛先があるのにURLに設定がないときは付け直す（このあと「ホーム画面に追加」しても引き継がれる。
   // iPhoneのSafariはしばらく使わないと保存内容を消すことがあるが、URLに残っていれば開き直すだけで戻る）
   if(cfg.to.length && !location.hash) setUrlCfg();
@@ -468,10 +471,8 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
 
   // アプリ内ブラウザ（LINE・Gmail・Instagram など）で開いたときの案内
   (function(){
-    var ua = navigator.userAgent || '';
-    var ios = /iPhone|iPad|iPod/.test(ua);
-    var inApp = /\bLine\/|FBAN|FBAV|Instagram|GSA\/|; wv\)/.test(ua) || (ios && !/Safari\//.test(ua) && !navigator.standalone);
-    if(!inApp) return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+    if(!IN_APP) return;
     var w = $('inapp');
     w.textContent = ios
       ? 'アプリの中のブラウザで開いています。このままだと宛先や入力が残りません。画面のメニュー（… や 共有ボタン）から「Safariで開く」を押してください。宛先はそのまま引き継がれます。'
