@@ -64,7 +64,7 @@ body{margin:0;color:var(--ink);font-family:var(--font);font-size:14px;line-heigh
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
 h1{font-size:24px;margin:0;line-height:1.3}
 .lead{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
-.draft{font-size:13px;font-weight:700;color:var(--miss);border:2px solid var(--miss);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.ver{font-size:12px;color:var(--muted);white-space:nowrap}
 .card{border:2px solid var(--line);border-left-width:8px;border-radius:12px;padding:10px 14px;margin-bottom:12px;break-inside:avoid}
 .card.s{border-left-color:var(--start)} .card.p{border-left-color:var(--prog)} .card.e{border-left-color:var(--end)} .card.x{border-left-color:var(--miss)}
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -81,7 +81,7 @@ pre{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.6;white-spac
 <header><div><h1>報告メールの案文例</h1>
 <p class="lead">ページで入力すると、運用マニュアルの案文どおりにこの文面ができます。宛先・CC は自動で入ります（ここでは省略）。<br>
 例：東部方面／2026年11月5日 5時00分にアラート受信／担当 山田・佐藤（名前と電話番号はダミー）</p></div>
-<span class="draft">たたき台 {date}</span></header>
+<span class="ver">{date}版</span></header>
 {cards}
 <p class="foot">結果報告は3種類から選びます：異常なし（案文の例①）／異常あり（例②）／その他（自分で書いた文がそのまま入ります。例③）。</p>
 </body></html>'''
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     if css: ctx.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
     # フォントを file:// から読むので、いったんファイルに書いて開く
     tmp = pathlib.Path(tempfile.mkdtemp()) / 'samples.html'
-    tmp.write_text(TPL.replace('{cards}', '\n'.join(cards)).replace('{date}', '2026-11-29'), encoding='utf-8')
+    tmp.write_text(TPL.replace('{cards}', '\n'.join(cards)).replace('{date}', '2026年11月29日'), encoding='utf-8')
     pg = ctx.new_page(); pg.goto(tmp.as_uri())
     if css: pg.add_style_tag(content=css)
     pg.wait_for_timeout(800); pg.emulate_media(media='print')
