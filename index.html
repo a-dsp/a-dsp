@@ -377,8 +377,8 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   // 配る設定入りリンクは #c=…。開いたあとは、ページが自分で URL を #s=…（今の設定の写し）に書き換えて残す。
   // アプリ内ブラウザから「Safariで開く」を押したときや、iPhoneのホーム画面アイコン（Safariとは保存場所が別）でも、
   // URLごと設定が引き継がれるようにするため。# 以降はサーバーには送られない。
-  // #c=（届いたリンクを開いた）だけが宛先を切り替える。#s=（開きっぱなしのタブ・ホーム画面アイコン・再読み込み）は、
-  // この端末に宛先が無いときに戻すだけ。別のタブで切り替えた宛先を、古いタブの再読み込みで戻さないため。
+  // #c=（届いたリンクを開いた）だけが本番⇔テストを切り替える。#s=（開きっぱなしのタブ・ホーム画面アイコン・再読み込み）は、
+  // この端末に宛先が無いときと、本番どうしでこちらが新しいときだけ読み込む。別のタブで切り替えた宛先を、古いタブの再読み込みで戻さないため。
   // ただしアプリ内ブラウザ（LINE・Gmail など）では #c= のまま残す。「Safariで開く」で渡す先では、届いたリンクと同じに扱わせるため。
   var IN_APP = (function(){ var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua);
     return /\bLine\/|FBAN|FBAV|Instagram|GSA\/|; wv\)/.test(ua) || (ios && !/Safari\//.test(ua) && !navigator.standalone); })();
@@ -401,7 +401,7 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     return nc.t >= (+(cfg.test ? cfg.baseT : cfg.t) || 0);
   }
   function withBase(nc){ // テスト用を読み込むときに、直前の本番の作成時刻を引き継ぐ
-    if(nc.test){ nc.baseT = +(cfg.test ? cfg.baseT : cfg.t) || 0; } else delete nc.baseT;
+    if(nc.test){ nc.baseT = Math.max(+(cfg.test ? cfg.baseT : cfg.t) || 0, +nc.baseT || 0); } else delete nc.baseT; // #s= から戻すときは写しの baseT を残す
     return nc;
   }
   function showTestMark(){ $('testMark').hidden = !cfg.test; }
@@ -425,7 +425,10 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
       if(!nc) return false;
       if(m[1] === 's'){ // ページが書いた写し：この端末に宛先が無いとき（と、本番どうしでこちらが新しいとき）だけ戻す
         if(!cfg.to.length || (!nc.test && !cfg.test && nc.t > (+cfg.t || 0))){ applyCfg(nc); return true; }
-        if(cfgKey(nc) !== cfgKey(cfg)) setUrlCfg();
+        if(cfgKey(nc) !== cfgKey(cfg)){
+          setUrlCfg();
+          showBanner('このページのアドレスに残っていた宛先とは違うので、この端末に入っている宛先（' + (cfg.test ? 'テスト用・' : '') + 'TO ' + cfg.to.length + '件）を使います。宛先を変えるときは、管理者から届いたリンクを開いてください。');
+        }
         return false;
       }
       if(cfgKey(nc) === cfgKey(cfg)){ setUrlCfg(); return false; }
