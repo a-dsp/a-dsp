@@ -374,9 +374,11 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   }
   function parseList(t){ return (t || '').split(/[\s,、;；]+/).filter(function(x){ return x; }); }
 
-  // 設定は #c=... に入れたまま残す。アプリ内ブラウザから「Safariで開く」を押したときや、
-  // iPhoneのホーム画面アイコン（Safariとは保存場所が別）でも、URLごと設定が引き継がれるようにするため。
-  // # 以降はサーバーには送られない。t は作成時刻で、古いリンクで新しい設定を上書きしないために使う。
+  // 配る設定入りリンクは #c=…。開いたあとは、ページが自分で URL を #s=…（今の設定の写し）に書き換えて残す。
+  // アプリ内ブラウザから「Safariで開く」を押したときや、iPhoneのホーム画面アイコン（Safariとは保存場所が別）でも、
+  // URLごと設定が引き継がれるようにするため。# 以降はサーバーには送られない。
+  // #c=（届いたリンクを開いた）だけが宛先を切り替える。#s=（開きっぱなしのタブ・ホーム画面アイコン・再読み込み）は、
+  // この端末に宛先が無いときに戻すだけ。別のタブで切り替えた宛先を、古いタブの再読み込みで戻さないため。
   var cfg = lsGet(CFG) || { to: [], cc: [], company: DEFAULT_COMPANY };
   if(!Array.isArray(cfg.cc)) cfg.cc = [];
   function decodeCfg(code){ // #c= のあとの文字列 → 設定（読めなければ null）
@@ -384,15 +386,25 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     if(!c || !Array.isArray(c.to)) return null;
     var o = { to: c.to, cc: Array.isArray(c.cc) ? c.cc : [], company: c.company || DEFAULT_COMPANY, t: +c.t || 0 };
     if(c.test) o.test = true;
+    if(+c.baseT) o.baseT = +c.baseT;
     return o;
   }
-  // 本番どうしは新しく作ったほうが勝つ（古いアイコンやブックマークで上書きしないため）。
-  // テスト用のリンクはいつでも読み込み、テストの宛先が入っているときは本番のリンクでいつでも戻す。
-  function canApply(nc){ return !!nc.test || !!cfg.test || nc.t >= (+cfg.t || 0); }
+  function cfgKey(o){ return JSON.stringify({ to: o.to, cc: o.cc, company: o.company, t: +o.t || 0, test: !!o.test }); } // 同じ設定かどうか（baseT は比べない）
+  // t は作成時刻。本番どうしは新しく作ったほうが勝つ（古いアイコンやブックマークで上書きしないため）。
+  // テスト用のリンクはいつでも読み込む。そのとき直前の本番の作成時刻を baseT に覚えておき、
+  // 本番のリンクはそれ以降に作ったものなら戻せる（古い本番のリンクでは戻らない）。
+  function canApply(nc){
+    if(nc.test) return true;
+    return nc.t >= (+(cfg.test ? cfg.baseT : cfg.t) || 0);
+  }
+  function withBase(nc){ // テスト用を読み込むときに、直前の本番の作成時刻を引き継ぐ
+    if(nc.test){ nc.baseT = +(cfg.test ? cfg.baseT : cfg.t) || 0; } else delete nc.baseT;
+    return nc;
+  }
   function showTestMark(){ $('testMark').hidden = !cfg.test; }
-  function setUrlCfg(){ try { history.replaceState(null, '', location.pathname + location.search + '#c=' + b64e(JSON.stringify(cfg))); } catch(e){} }
+  function setUrlCfg(){ try { history.replaceState(null, '', location.pathname + location.search + '#s=' + b64e(JSON.stringify(cfg))); } catch(e){} }
   function applyCfg(nc){
-    cfg = nc;
+    cfg = withBase(nc);
     var ok = lsSet(CFG, cfg);
     setUrlCfg();
     var what = (cfg.test ? 'テスト用の宛先' : '宛先') + 'を設定しました（TO ' + cfg.to.length + '件' + (cfg.cc.length ? '・CC ' + cfg.cc.length + '件' : '') + '）。';
@@ -400,13 +412,19 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
                   : what + 'ただしこの端末では保存できないため、次回も同じリンクから開いてください。');
     showTestMark();
   }
-  // URLの #c= を読む。開いたときと、開いたままのタブで別のリンクを開いたとき（#以降だけ変わる）に呼ぶ。戻り値は宛先を変えたかどうか
+  // URLの # 以降を読む。開いたときと、開いたままのタブで別のリンクを開いたとき（#以降だけ変わる）に呼ぶ。戻り値は宛先を変えたかどうか
   function readHashCfg(){
-    var hash = location.hash || '';
-    if(hash.indexOf('#c=') !== 0) return false;
+    var m = /^#([cs])=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if(!m) return false;
     try {
-      var nc = decodeCfg(hash.slice(3));
-      if(!nc || JSON.stringify(nc) === JSON.stringify(cfg)) return false;
+      var nc = decodeCfg(m[2]);
+      if(!nc) return false;
+      if(m[1] === 's'){ // ページが書いた写し：この端末に宛先が無いときだけ戻す
+        if(!cfg.to.length){ applyCfg(nc); return true; }
+        if(cfgKey(nc) !== cfgKey(cfg)) setUrlCfg();
+        return false;
+      }
+      if(cfgKey(nc) === cfgKey(cfg)){ setUrlCfg(); return false; }
       if(canApply(nc)){ applyCfg(nc); return true; }
       setUrlCfg(); // 古いリンク：読み込まず、URLも今の設定に置き換える
       showBanner('前に作られた設定入りリンクから開いたので、宛先は今のまま（TO ' + cfg.to.length + '件）にしています。宛先を変えるときは、管理者から届いた新しいリンクを開いてください。');
@@ -415,15 +433,26 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
   }
   readHashCfg();
   showTestMark();
-  function cfgLink(){ return location.origin + location.pathname + '?openExternalBrowser=1#c=' + b64e(JSON.stringify(cfg)); }
+  function cfgLink(){ var o = { to: cfg.to, cc: cfg.cc, company: cfg.company, t: cfg.t }; if(cfg.test) o.test = true;
+    return location.origin + location.pathname + '?openExternalBrowser=1#c=' + b64e(JSON.stringify(o)); }
   // 宛先があるのにURLに設定がないときは付け直す（このあと「ホーム画面に追加」しても引き継がれる。
   // iPhoneのSafariはしばらく使わないと保存内容を消すことがあるが、URLに残っていれば開き直すだけで戻る）
   if(cfg.to.length && !location.hash) setUrlCfg();
+  // 別のタブで宛先が切り替わったら、このタブも合わせる（古いタブから前の宛先で送らないため）
+  function syncCfg(){
+    var st = lsGet(CFG); if(!st || !Array.isArray(st.to)) return false;
+    if(!Array.isArray(st.cc)) st.cc = [];
+    if(cfgKey(st) === cfgKey(cfg)) return false;
+    cfg = st; showTestMark();
+    if(/^#[cs]=/.test(location.hash || '')) setUrlCfg();
+    showBanner('別の画面で宛先が変わったので、こちらも合わせました（' + (cfg.test ? 'テスト用・' : '') + 'TO ' + cfg.to.length + '件）。');
+    return true;
+  }
   if(!cfg.to.length) $('pasteBox').open = true;
 
   // 貼り付けで読み込む（アプリ内ブラウザ・ホーム画面アイコンなど、リンクを開けない場面のため）
   $('pasteGo').addEventListener('click', function(){
-    var m = /#c=([A-Za-z0-9_-]+)/.exec($('pasteIn').value), msg = $('pasteMsg'), nc = null;
+    var m = /#[cs]=([A-Za-z0-9_-]+)/.exec($('pasteIn').value), msg = $('pasteMsg'), nc = null;
     try { nc = m && decodeCfg(m[1]); } catch(e){}
     if(!nc){ msg.textContent = '設定入りリンクが見つかりませんでした。届いたリンクを最後まで全部コピーして貼り付けてください。'; msg.hidden = false; return; }
     msg.hidden = true; $('pasteIn').value = '';
@@ -469,8 +498,9 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     var to = parseList($('aTo').value);
     var company = $('aCompany').value.trim() || DEFAULT_COMPANY;
     var cc = parseList($('aCc').value);
-    cfg = { to: to, cc: cc, company: company, t: Date.now() };
-    if($('aTest').checked) cfg.test = true;
+    var nc = { to: to, cc: cc, company: company, t: Date.now() };
+    if($('aTest').checked) nc.test = true;
+    cfg = withBase(nc);
     lsSet(CFG, cfg); showTestMark();
     $('aOut').value = cfgLink();
     $('aResult').hidden = false;
@@ -755,12 +785,14 @@ mark.miss{background:none;color:var(--miss);font-weight:700}
     return true;
   }
   checkStale();
+  window.addEventListener('storage', function(ev){ if(ev.key === CFG && syncCfg()) render(); });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState !== 'visible') return;
     // 別のタブで入力していたら、こちらの古い内容で上書きしないように読み直す
     var st = lsGet(KEY) || {};
     if(+st._t > lastT){ location.reload(); return; }
-    if(checkStale()){ render(); window.scrollTo(0, 0); }
+    var moved = syncCfg();
+    if(checkStale() || moved){ render(); window.scrollTo(0, 0); }
   });
 
   // copy
