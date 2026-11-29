@@ -19,7 +19,7 @@ h3{font-size:12.5pt;margin:0}
 p{margin:0}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 64mm;gap:8mm;align-items:start}
 .steps{display:flex;flex-direction:column;gap:5mm}
-.step{display:flex;flex-direction:column;gap:1.5mm}
+.step{display:flex;flex-direction:column;gap:1.5mm;break-inside:avoid}
 .head{display:flex;gap:3mm;align-items:center}
 .n{display:inline-grid;place-items:center;width:8mm;height:8mm;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;flex:none}
 code{font-family:var(--font);font-weight:700;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
@@ -59,7 +59,7 @@ ul{margin:0;padding-left:1.2em}
       </div>
       <div class="step">
         <div class="head"><span class="n">5</span><h3>テストで送るとき</h3></div>
-        <p>テスト用の宛先で、<b>「テスト用のリンクにする」にチェック</b>を入れてリンクを作ります。開くと画面の上に赤で「テスト用の宛先が入っています」と出続けます。終わったら<b>本番のリンクを開けば</b>、本番の宛先に戻ります（リンクは管理者用の画面で作ったものを使ってください。アドレス欄からコピーしたものでは切り替わりません）。チェックを入れずに作ったリンクは本番と同じ扱いになります（あとで作ったほうが勝つので、本番のリンクで戻せないことがあります）。前に作ったテスト用のリンクは、チェックを入れて作り直してください。本番のリンクを開いても戻らないときは、本番のリンクを一度ページの「貼り付けて読み込む」に貼ってください。</p>
+        <p><b>「テスト用のリンクにする」にチェック</b>を入れて作ります。開くと画面の上に赤で「テスト用」と出続けます。終わったら<b>本番のリンク</b>（この画面で作ったもの）を開けば本番に戻ります。前に作ったテスト用のリンクは、チェックを入れて作り直してください。それでも戻らないときは、本番のリンクを「貼り付けて読み込む」に一度貼ってください。</p>
       </div>
     </div>
     <figure><img src="../img/10_admin.png" alt="管理者用の画面。宛先と会社名を入れて、設定入りリンクを作ったところ"></figure>
